@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.telephony.SmsManager
+import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -24,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingPhone: String? = null
     private var pendingMessage: String? = null
+    private var pendingSimSlot: Int? = null
     private var receiver: BroadcastReceiver? = null
     private var timeout: Runnable? = null
     private val permissionRequest = 201
@@ -33,29 +35,64 @@ class MainActivity : FlutterActivity() {
         historyHandler.register(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sms_forwarder/sms")
             .setMethodCallHandler { call, result ->
-                if (call.method != "send") {
-                    result.notImplemented()
-                } else if (pendingResult != null) {
-                    result.error("busy", "An SMS is already in progress.", null)
-                } else {
-                    val phone = call.argument<String>("phone")?.trim()
-                    val message = call.argument<String>("message")
-                    if (phone == null || !phone.matches(Regex("^\\+?[0-9]{7,15}$")) || message.isNullOrBlank()) {
-                        result.error("invalid_input", "Invalid phone number or empty message.", null)
-                    } else if (!supportsSms()) {
-                        result.error("unsupported", "This device does not support SMS messaging.", null)
-                    } else {
-                        pendingResult = result
-                        pendingPhone = phone
-                        pendingMessage = message
-                        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-                            requestPermissions(arrayOf(Manifest.permission.SEND_SMS), permissionRequest)
-                        } else {
-                            sendPending()
-                        }
-                    }
+                when (call.method) {
+                    "subscriptions" -> result.success(listSubscriptions())
+                    "send" -> handleSend(call, result)
+                    else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun listSubscriptions(): List<Map<String, Any>> {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            return emptyList()
+        }
+        val subscriptions = try {
+            getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+        return subscriptions
+            .sortedBy { it.simSlotIndex }
+            .map {
+                mapOf(
+                    "slotIndex" to it.simSlotIndex,
+                    "subscriptionId" to it.subscriptionId,
+                    "displayName" to (it.displayName?.toString() ?: "SIM ${it.simSlotIndex + 1}")
+                )
+            }
+    }
+
+    private fun handleSend(call: io.flutter.plugin.common.MethodCall, result: MethodChannel.Result) {
+        if (pendingResult != null) {
+            result.error("busy", "An SMS is already in progress.", null)
+            return
+        }
+        val phone = call.argument<String>("phone")?.trim()
+        val message = call.argument<String>("message")
+        val simSlot = call.argument<Int>("simSlot")
+        if (phone == null || !phone.matches(Regex("^\\+?[0-9]{7,15}$")) || message.isNullOrBlank()) {
+            result.error("invalid_input", "Invalid phone number or empty message.", null)
+        } else if (!supportsSms()) {
+            result.error("unsupported", "This device does not support SMS messaging.", null)
+        } else {
+            pendingResult = result
+            pendingPhone = phone
+            pendingMessage = message
+            pendingSimSlot = simSlot
+            val permissions = mutableListOf(Manifest.permission.SEND_SMS)
+            if (simSlot != null) {
+                permissions.add(Manifest.permission.READ_PHONE_STATE)
+            }
+            val missing = permissions.filter {
+                checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+            }
+            if (missing.isNotEmpty()) {
+                requestPermissions(missing.toTypedArray(), permissionRequest)
+            } else {
+                sendPending()
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -75,7 +112,7 @@ class MainActivity : FlutterActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         historyHandler.deliverPermissionResult(requestCode, grantResults)
         if (requestCode != permissionRequest || pendingResult == null) return
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
             sendPending()
         } else {
             fail("permission_denied", "SMS permission denied. No message was sent.")
@@ -85,13 +122,20 @@ class MainActivity : FlutterActivity() {
     @Suppress("DEPRECATION")
     private fun sendPending() {
         try {
-            // Android's default SMS subscription is used; a multi-SIM device must
-            // have a default SMS SIM selected in system settings.
-            val manager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val subscriptionId = pendingSimSlot?.let { slot ->
+                getSystemService(SubscriptionManager::class.java)
+                    ?.activeSubscriptionInfoList
+                    ?.firstOrNull { it.simSlotIndex == slot }
+                    ?.subscriptionId
+                    ?: throw IllegalStateException("SIM ${slot + 1} is not available or no longer active")
+            }
+            val manager = if (subscriptionId != null) {
+                SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 getSystemService(SmsManager::class.java)
             } else {
                 SmsManager.getDefault()
-            }
+            } ?: throw IllegalStateException("SMS service is unavailable")
             val parts = manager.divideMessage(pendingMessage!!)
             val action = "$packageName.SMS_SENT.${UUID.randomUUID()}"
             val seen = BooleanArray(parts.size)
@@ -148,6 +192,7 @@ class MainActivity : FlutterActivity() {
         receiver = null
         pendingPhone = null
         pendingMessage = null
+        pendingSimSlot = null
     }
 
     private fun finish(value: Map<String, String>) {

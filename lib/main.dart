@@ -50,6 +50,8 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  static const String _allClassTypes = '__all_class_types__';
+
   static const List<({String name, String body})> defaultTemplates = [
     (
       name: 'AI Class',
@@ -72,12 +74,15 @@ class _HomeState extends State<Home> {
   String emailDeliveryMode =
       'auto_no_phone'; // 'auto_no_phone' | 'email_only' | 'all_with_email'
   bool sending = false;
+  List<Map<String, dynamic>> smsSims = const [];
+  int? selectedSmsSlot;
   static const channel = MethodChannel('sms_forwarder/sms');
 
   @override
   void initState() {
     super.initState();
     refresh();
+    _loadSmsSims();
   }
 
   Future<void> _ensureDefaultTemplates() async {
@@ -262,6 +267,7 @@ class _HomeState extends State<Home> {
         builder: (pageContext) => StatefulBuilder(
           builder: (ctx, setPageState) {
             final classOptions = _availableClasses();
+            final isAllClassTypes = pickerClass == _allClassTypes;
             final filtered = pickerClass == null
                 ? <Entry>[]
                 : contacts
@@ -269,7 +275,7 @@ class _HomeState extends State<Home> {
                         (e) =>
                             matchesStudent(
                               e,
-                              joinedClass: pickerClass,
+                              joinedClass: isAllClassTypes ? null : pickerClass,
                               country: countryFilter,
                               phoneType: phoneFilter,
                               operatorLabel: operatorFilter,
@@ -321,21 +327,31 @@ class _HomeState extends State<Home> {
                                   'Class Type (e.g. AI Class, Robotics Class)',
                               border: OutlineInputBorder(),
                             ),
-                            initialValue: classOptions.contains(pickerClass)
+                            initialValue:
+                                pickerClass == _allClassTypes ||
+                                    classOptions.contains(pickerClass)
                                 ? pickerClass
                                 : null,
                             isExpanded: true,
-                            items: classOptions
-                                .map(
-                                  (c) => DropdownMenuItem<String>(
-                                    value: c,
-                                    child: Text(c),
-                                  ),
-                                )
-                                .toList(),
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: _allClassTypes,
+                                child: Text('All Class Types'),
+                              ),
+                              ...classOptions.map(
+                                (c) => DropdownMenuItem<String>(
+                                  value: c,
+                                  child: Text(c),
+                                ),
+                              ),
+                            ],
                             onChanged: (val) {
                               pickerClass = val;
-                              setState(() => classFilter = val);
+                              setState(
+                                () => classFilter = val == _allClassTypes
+                                    ? null
+                                    : val,
+                              );
                               setPageState(() {});
                             },
                           ),
@@ -407,7 +423,11 @@ class _HomeState extends State<Home> {
                       child: Center(
                         child: Text(
                           searchQuery.trim().isEmpty
-                              ? 'No students found for "$pickerClass".'
+                              ? pickerClass == _allClassTypes
+                                    ? 'No students found.'
+                                    : 'No students found for "$pickerClass".'
+                              : pickerClass == _allClassTypes
+                              ? 'No students match "$searchQuery".'
                               : 'No students in "$pickerClass" match "$searchQuery".',
                         ),
                       ),
@@ -623,6 +643,28 @@ class _HomeState extends State<Home> {
     await _showEmailReviewSheet(targets);
   }
 
+  Future<void> _loadSmsSims() async {
+    try {
+      final list = await channel.invokeListMethod<dynamic>('subscriptions');
+      if (!mounted) return;
+      setState(() {
+        smsSims = (list ?? [])
+            .whereType<Map>()
+            .map(
+              (item) =>
+                  item.map((key, value) => MapEntry(key.toString(), value)),
+            )
+            .toList();
+        if (selectedSmsSlot != null &&
+            !smsSims.any((item) => item['slotIndex'] == selectedSmsSlot)) {
+          selectedSmsSlot = null;
+        }
+      });
+    } on PlatformException {
+      // Keep the default-SIM option available if subscriptions cannot be read.
+    }
+  }
+
   Future<void> send() async {
     final recipients = contacts
         .where((e) => selectedContacts.contains(e.id))
@@ -661,28 +703,77 @@ class _HomeState extends State<Home> {
       return;
     }
 
-    final confirmed = await showDialog<bool>(
+    var dialogSelectedSlot = selectedSmsSlot;
+    final confirmed = await showDialog<({bool send, int? slot})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Confirm SMS'),
-        content: SingleChildScrollView(
-          child: Text(
-            'SMS Recipients (${targets.length}):\n${targets.map((e) => '${e.name}: ${e.phone}').join('\n')}${skippedNoPhone.isEmpty ? '' : '\n\nSkipped SMS (no valid phone): ${skippedNoPhone.join(', ')}'}${duplicates.isEmpty ? '' : '\n\nDuplicate skipped within student: ${duplicates.join(', ')}'}\n\nMessage:\n${template.value}\n\nCarrier charges may apply.',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Confirm SMS'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'SMS Recipients (${targets.length}):\n${targets.map((e) => '${e.name}: ${e.phone}').join('\n')}${skippedNoPhone.isEmpty ? '' : '\n\nSkipped SMS (no valid phone): ${skippedNoPhone.join(', ')}'}${duplicates.isEmpty ? '' : '\n\nDuplicate skipped within student: ${duplicates.join(', ')}'}\n\nMessage:\n${template.value}\n\nCarrier charges may apply.',
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<int?>(
+                  initialValue: dialogSelectedSlot,
+                  decoration: const InputDecoration(
+                    labelText: 'Send using',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('Default SMS SIM'),
+                    ),
+                    if (smsSims.isNotEmpty)
+                      for (final sim in smsSims)
+                        DropdownMenuItem<int?>(
+                          value: sim['slotIndex'] as int?,
+                          child: Text(
+                            sim['slotIndex'] == 0
+                                ? 'SIM 1 - ${sim['displayName'] ?? 'SIM'}'
+                                : 'SIM 2 - ${sim['displayName'] ?? 'SIM'}',
+                          ),
+                        )
+                    else ...[
+                      const DropdownMenuItem<int?>(
+                        value: 0,
+                        child: Text('SIM 1'),
+                      ),
+                      const DropdownMenuItem<int?>(
+                        value: 1,
+                        child: Text('SIM 2'),
+                      ),
+                    ],
+                  ],
+                  onChanged: (slot) =>
+                      setDialogState(() => dialogSelectedSlot = slot),
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, (send: false, slot: dialogSelectedSlot)),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(ctx, (send: true, slot: dialogSelectedSlot)),
+              child: const Text('Send now'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Send now'),
-          ),
-        ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (confirmed == null || !confirmed.send || !mounted) return;
+    selectedSmsSlot = confirmed.slot;
+    setState(() {});
 
     setState(() {
       sending = true;
@@ -708,7 +799,11 @@ class _HomeState extends State<Home> {
       try {
         final response = await channel.invokeMapMethod<String, dynamic>(
           'send',
-          {'phone': target.phone, 'message': template.value},
+          {
+            'phone': target.phone,
+            'message': template.value,
+            'simSlot': selectedSmsSlot,
+          },
         );
         if (!mounted) return;
         final detail = response?['detail']?.toString() ?? 'Sent';
