@@ -21,8 +21,12 @@ void main() {
   });
   test('detects common Myanmar mobile operators from phone prefixes', () {
     expect(detectMobileOperator('09784037669'), 'ATOM');
-    expect(detectMobileOperator('09661234567'), 'U9');
+    expect(detectMobileOperator('09961234567'), 'U9');
+    expect(detectMobileOperator('09661234567'), 'Mytel');
     expect(detectMobileOperator('09691234567'), 'Mytel');
     expect(detectMobileOperator('09401234567'), 'MPT');
+    expect(detectMobileOperator('09201234567'), 'MPT');
+    expect(detectMobileOperator('09501234567'), 'MPT');
+    expect(detectMobileOperator('09801234567'), 'MPT');
   });
 }

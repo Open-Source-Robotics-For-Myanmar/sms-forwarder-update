@@ -99,6 +99,7 @@ abstract interface class Store {
     DateTime? timestamp,
   });
   Future<List<SentLogRecord>> listSentLogs();
+  Future<void> deleteSentLog(int id);
 }
 
 class SqlStore implements Store {
@@ -222,6 +223,11 @@ class SqlStore implements Store {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<void> deleteSentLog(int id) async {
+    await db.delete('sent_logs', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<bool> reserveEmail(String mailbox, DateTime time) async {

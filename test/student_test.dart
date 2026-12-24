@@ -36,6 +36,9 @@ class StudentMemoryStore implements Store {
 
   @override
   Future<List<SentLogRecord>> listSentLogs() async => [];
+
+  @override
+  Future<void> deleteSentLog(int id) async {}
 }
 
 void main() {

@@ -25,33 +25,13 @@ String detectMobileOperator(String value) {
   }
   if (!digits.startsWith('09') || digits.length < 9) return 'Other';
 
-  final prefix = digits.substring(0, 4);
-  if (prefix == '0970' ||
-      prefix == '0971' ||
-      prefix == '0972' ||
-      prefix == '0973' ||
-      prefix == '0974' ||
-      prefix == '0975' ||
-      prefix == '0976' ||
-      prefix == '0977' ||
-      prefix == '0978' ||
-      prefix == '0979') {
+  final prefix = digits.substring(0, 3);
+  if (prefix == '097') {
     return 'ATOM';
   }
-  if (prefix == '0969') return 'Mytel';
-  if (prefix.startsWith('096') &&
-      prefix.compareTo('0961') >= 0 &&
-      prefix.compareTo('0968') <= 0) {
-    return 'U9';
-  }
-  if (const {
-    '092',
-    '093',
-    '094',
-    '095',
-    '098',
-    '099',
-  }.contains(digits.substring(0, 3))) {
+  if (prefix == '096') return 'Mytel';
+  if (prefix == '099') return 'U9';
+  if (const {'092', '093', '094', '095', '098'}.contains(prefix)) {
     return 'MPT';
   }
   return 'Other';

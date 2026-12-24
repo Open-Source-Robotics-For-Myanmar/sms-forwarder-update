@@ -37,11 +37,23 @@ export ANDROID_HOME=/home/mr_robot/Android/Sdk
 4. ထို operator အပေါ်မူတည်ပြီး စစ်ထုတ်ထားသော student များကိုကြည့်ပါ။
 5. အားလုံးပို့လိုပါက **Select all shown** ကိုနှိပ်ပါ။ ပို့မည့်နံပါတ်များကို confirmation dialog တွင် အတိအကျပြန်စစ်ပါ။
 
-Operator ခွဲခြားခြင်းသည် phone prefix ပေါ်မူတည်သည်။ Prefix မသေချာသော နိုင်ငံတကာနံပါတ်နှင့် ယခင်အတိုင်းမထည့်ထားသော နံပါတ်များသည် အချို့အခါ **Other** သို့ရောက်နိုင်သည်။ Operator မှန်ကန်မှုကို လုံးဝအာမမခံနိုင်သဖြင့် မပို့မီ student/phone စာရင်းကို စစ်ရမည်။
+Operator ခွဲခြားခြင်းသည် Myanmar phone prefix ပေါ်မူတည်သည်။
+
+- `092`, `093`, `094`, `095`, `098` ဖြင့် စသော နံပါတ်များကို **MPT** အဖြစ် ခွဲခြားသည်။
+- `099` ဖြင့် စသော နံပါတ်များကို **U9** အဖြစ် ခွဲခြားသည်။
+- `096` ဖြင့် စသော နံပါတ်များကို **Mytel** အဖြစ် ခွဲခြားသည်။
+- `097` ဖြင့် စသော နံပါတ်များကို **ATOM** အဖြစ် ခွဲခြားသည်။
+- +95 သို့မဟုတ် 95 နံပါတ် format ကို Myanmar local format `0XX...` သို့ ပြောင်းပြီး prefix ဖြင့် စစ်သည်။
+
+Prefix မသေချာသော နိုင်ငံတကာနံပါတ်နှင့် ယခင်အတိုင်းမထည့်ထားသော နံပါတ်များသည် **Other** သို့ရောက်နိုင်သည်။ Operator မှန်ကန်မှုကို လုံးဝအာမမခံနိုင်သဖြင့် မပို့မီ student/phone စာရင်းကို စစ်ရမည်။
 
 ၄။ Android ၏ sent callback သည် ပို့ခြင်းအခြေအနေသာ ဖြစ်ပြီး လက်ခံသူထံ ရောက်ရှိကြောင်း အာမခံချက် မဟုတ်ပါ။ Delivery callback မပါပါ။ အချိန်ကုန်ပြီး status unknown သို့မဟုတ် multipart အချို့ fail ဖြစ်လျှင် အချို့ ပို့ပြီးဖြစ်နိုင်သောကြောင့် ထပ်မပို့မီ စစ်ဆေးပါ။ App ပိတ်ခြင်း၊ process ရပ်ခြင်းတို့ကြောင့်လည်း ရလဒ် ပျောက်နိုင်သည်။ Unicode/ရှည်လျားသော စာသားကို Android က အပိုင်းခွဲ၍ ပို့ပြီး အပိုင်းအလိုက် ကုန်ကျနိုင်သည်။
 
 ၅။ **History** ကိုဖွင့်ပြီး ရှင်းလင်းချက်ကို ဖတ်ပါ။ **Allow SMS history** ကို ကိုယ်တိုင်နှိပ်မှ Android ၏ `READ_SMS` ခွင့်ပြုချက်ကို တောင်းမည်။ ခွင့်ပြုပါက ဖုန်း၏ SMS inbox နှင့် sent records ကို conversation အလိုက် ကြည့်နိုင်သည်။ ပြန်လည်စစ်ရန် refresh ခလုတ်ကို နှိပ်ပါ။ App သို့ ပြန်ဝင်သည့်အခါလည်း ပြန်ဖတ်သည်။ ငြင်းဆိုထားလျှင် Android App settings တွင် ခွင့်ပြုနိုင်သည်။ Default SMS app ကို ပြောင်းရန် မလိုပါ။
+
+Conversation ကိုဖွင့်ပြီးမှတ်တမ်းတစ်ခုချင်း၏ delete icon ကိုနှိပ်ပါ။ **Delete** ကိုပြန်အတည်ပြုရမည်။ App မှတင်သွင်းပြီး သိမ်းထားသော sent log များကို app SQLite မှဖျက်မည်။ Android SMS provider ရှိ inbox/sent SMS များကို ဖျက်ရန် Android သည် app ကို SMS default app အဖြစ် သတ်မှတ်ထားခြင်း သို့မဟုတ် အခြားစနစ်ကန့်သတ်ချက်များရှိနိုင်သည်။ Non-default app အသုံးပြုသည့်အချိန်တွင် device SMS ကို ဖျက်မရနိုင်ပါ။
+
+History တွင် conversation တစ်ခုကို ကြာကြာဖိ (long press) လျှင် ၎င်း conversation ထဲရှိ message အားလုံးကို ရွေးနိုင်သည်။ Conversation အတွင်းမှ message ကို ဖိလျှင် ရွေး/ရွေးမှုပြန်လည်ဖယ်ရှားနိုင်သည်။ **Select all** checkbox ကို နှိပ်၍ ပြသထားသော SMS entries အားလုံးကို ရွေးနိုင်သည်။ မဖျက်လိုသော message များကို ရွေးထားမှုမှ ပြန်ဖယ်နိုင်သည်။ ရွေးထားပြီးနောက် delete icon ကိုနှိပ်၍ အတည်ပြုပြီးမှ ရွေးထားသော entries အားလုံးကို ဖျက်နိုင်သည်။ **X** ကိုနှိပ်၍ ရွေးမှုအားလုံးကို ပယ်ဖျက်နိုင်သည်။
 
 ## Workbook ကို import ပြုလုပ်ခြင်း
 
@@ -162,7 +174,7 @@ Gmail သည် provider-specific sending limit/spam policy များရှ�
 ## ကိုယ်ရေးအချက်အလက်နှင့် ကန့်သတ်ချက်
 
 - Contact နှင့် template များကို ဖုန်းအတွင်း SQLite တွင် သိမ်းသည်။ Firebase မသုံးပါ။ Email ပို့သောအခါ စာနှင့် လက်ခံသူလိပ်စာကို သတ်မှတ်ထားသော SMTP server သို့ ပို့သည်။ App ဖျက်လျှင် local ဒေတာလည်း ပျက်သွားမည်။
-- History သည် Android SMS provider ကို ဖတ်ရုံသာဖြစ်ပြီး SMS များကို ပြင်ခြင်း၊ ဖျက်ခြင်း၊ app ၏ SQLite ထဲ ကူးသိမ်းခြင်း သို့မဟုတ် ကွန်ရက်သို့ ပို့ခြင်း မရှိပါ။ ဖုန်း contacts များကို မဖတ်ပါ။ ခွင့်ပြုချက်ကို Android settings မှ ပြန်ရုပ်သိမ်းနိုင်သည်။
+- History သည် Android SMS provider မှ inbox/sent SMS ကို ဖတ်သည်။ App သတ်မှတ်ထားသော sent log ကို app SQLite မှ ဖျက်နိုင်သည်။ Android SMS provider မှ SMS ကို ဖျက်နိုင်မရနိုင်မှုသည် Android ၏ default SMS app အခွင့်အာဏာများနှင့် စနစ်ကန့်သတ်ချက်များအပေါ် မူတည်သည်။ App သည် SMS များကို app ၏ SQLite ထဲ ကူးသိမ်းခြင်း၊ ကွန်ရက်သို့ လွှဲပို့ခြင်း၊ သို့မဟုတ် ဖုန်း contacts များကို ဖတ်ခြင်း မလုပ်ပါ။ ခွင့်ပြုချက်ကို Android settings မှ ပြန်ရုပ်သိမ်းနိုင်သည်။
 - History တွင် provider ၌ ရှိသည့် inbox/sent SMS သာ ပါသည်။ MMS၊ RCS၊ private messaging app များနှင့် provider တွင် မသိမ်းခဲ့သည့် SMS များ မပါနိုင်ပါ။ Conversation များကို provider ၏ thread ID ဖြင့် အုပ်စုဖွဲ့သည်။ https://developer.android.com/reference/android/provider/Telephony.Sms
 - Android cloud auto backup ကို `allowBackup=false` ဖြင့် ပိတ်ထားသည်။ သို့သော် Android ဗားရှင်းနှင့် ထုတ်လုပ်သူအလိုက် device-to-device transfer တွင် ဤ setting ကို မလိုက်နာနိုင်သဖြင့် လျှို့ဝှက်ဒေတာအတွက် သတိထားပါ။
 - Google Play တွင် `READ_SMS` နှင့် `SEND_SMS` အသုံးပြုခွင့်ကို ကန့်သတ်ထားသည်။ Default SMS app မဟုတ်သော ဤ app သည် Play Store ထုတ်ဝေရန် အရည်အချင်းမပြည့်မီနိုင်ပါ။ သတ်မှတ်ချက်နှင့် ခြွင်းချက်များကို သီးခြားစစ်ဆေးပါ: https://support.google.com/googleplay/android-developer/answer/10208820
