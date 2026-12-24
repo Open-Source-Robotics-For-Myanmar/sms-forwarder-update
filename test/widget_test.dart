@@ -25,6 +25,9 @@ class MemoryStore implements Store {
       data[table]!.removeWhere((e) => e.id == id);
 
   @override
+  Future<int> populatePhone1FromSourcePhones() async => 0;
+
+  @override
   Future<void> logSentMessage({
     required String recipientName,
     required String address,

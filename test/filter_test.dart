@@ -18,6 +18,9 @@ class FilterStore implements Store {
   Future<void> delete(String table, int id) async {}
 
   @override
+  Future<int> populatePhone1FromSourcePhones() async => 0;
+
+  @override
   Future<void> logSentMessage({
     required String recipientName,
     required String address,

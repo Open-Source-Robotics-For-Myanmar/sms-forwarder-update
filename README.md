@@ -23,11 +23,21 @@ export ANDROID_HOME=/home/mr_robot/Android/Sdk
 
 ## အသုံးပြုခြင်း
 
-၁။ SMS ပို့နိုင်သော SIM၊ လိုင်းနှင့် လက်ကျန်ငွေ ရှိရမည်။ Dual-SIM ဖြစ်ပါက Android settings တွင် default SMS SIM ကို ကြိုရွေးပါ။ App အတွင်း SIM ရွေး၍ မရပါ။
+၁။ SMS ပို့နိုင်သော SIM၊ လိုင်းနှင့် လက်ကျန်ငွေ ရှိရမည်။ Dual-SIM ဖြစ်ပါက confirmation dialog ရှိ **Send using** dropdown မှ SIM 1/SIM 2 သို့မဟုတ် default SMS SIM ကို ရွေးနိုင်သည်။ SIM မတွေ့လျှင် default ကိုသုံးမည်။
 
 ၂။ **Contacts** တွင် Name ထည့်ပါ။ ဖုန်းနံပါတ် မရှိလည်း သိမ်းနိုင်ပြီး Email၊ Phone Number 1/2၊ Joined Class 1/2/3၊ Joined Date၊ Country၊ Township တို့ကို လိုလျှင် ဖြည့်နိုင်သည်။ Joined Date ကို နှိပ်၍ ပြက္ခဒိန်မှ ရွေးပါ။ ရှိပြီးသား contact ၏ နံပါတ်သည် Phone Number 1 တွင် ဆက်ရှိမည်။ ဖုန်း၏ contacts များကို ဖတ်ယူခြင်း မရှိပါ။ **Templates** တွင် ခေါင်းစဉ်နှင့် SMS စာသား ဖန်တီးပါ။
 
 ၃။ **Send** တွင် template နှင့် လက်ခံသူများ ရွေးပြီး **Review and send** ကိုနှိပ်ပါ။ ကျောင်းသားတစ်ဦးစီ၏ ဖြည့်ထားသော နံပါတ်အားလုံးသို့ ပို့မည်။ စစ်ဆေးသည့်နေရာတွင် ပြထားသော နံပါတ်အတိအကျကိုသာ ပို့မည် (space နှင့် hyphen ဖယ်ထားသည်)။ ကျောင်းသားတစ်ဦး၏ နံပါတ်နှစ်ခု တူပါက တစ်ကြိမ်သာပို့ပြီး စစ်ဆေးသည့်နေရာတွင် ဖော်ပြမည်။ ကျောင်းသားမတူလျှင် နံပါတ်တူသော်လည်း တစ်ဦးစီအတွက် ပို့မည်။ စာသား၊ နံပါတ်နှင့် ကုန်ကျစရိတ် ဖြစ်နိုင်ခြေကို စစ်ပြီးမှ **Send now** ဖြင့် အတည်ပြုပါ။ ရလဒ်များကို နံပါတ်တစ်ခုစီအလိုက် ပြသည်။ ပထမဆုံးအကြိမ် Android ၏ SMS permission ကို ခွင့်ပြုရမည်။ ပိတ်ထားလျှင် Android App settings မှ ပြန်ဖွင့်ပါ။
+
+**Students ကို operator အလိုက် ရွေးပို့ခြင်း**
+
+1. **Send → Open Student List & Select** ကိုနှိပ်ပါ။
+2. Class Type ကိုရွေးပါ။ မလိုပါက **All Class Types** ကိုရွေးနိုင်သည်။
+3. **Mobile Operator** dropdown မှ **MPT**, **U9**, **ATOM**, **Mytel**, **Other** သို့မဟုတ် **All Operators** ကိုရွေးပါ။
+4. ထို operator အပေါ်မူတည်ပြီး စစ်ထုတ်ထားသော student များကိုကြည့်ပါ။
+5. အားလုံးပို့လိုပါက **Select all shown** ကိုနှိပ်ပါ။ ပို့မည့်နံပါတ်များကို confirmation dialog တွင် အတိအကျပြန်စစ်ပါ။
+
+Operator ခွဲခြားခြင်းသည် phone prefix ပေါ်မူတည်သည်။ Prefix မသေချာသော နိုင်ငံတကာနံပါတ်နှင့် ယခင်အတိုင်းမထည့်ထားသော နံပါတ်များသည် အချို့အခါ **Other** သို့ရောက်နိုင်သည်။ Operator မှန်ကန်မှုကို လုံးဝအာမမခံနိုင်သဖြင့် မပို့မီ student/phone စာရင်းကို စစ်ရမည်။
 
 ၄။ Android ၏ sent callback သည် ပို့ခြင်းအခြေအနေသာ ဖြစ်ပြီး လက်ခံသူထံ ရောက်ရှိကြောင်း အာမခံချက် မဟုတ်ပါ။ Delivery callback မပါပါ။ အချိန်ကုန်ပြီး status unknown သို့မဟုတ် multipart အချို့ fail ဖြစ်လျှင် အချို့ ပို့ပြီးဖြစ်နိုင်သောကြောင့် ထပ်မပို့မီ စစ်ဆေးပါ။ App ပိတ်ခြင်း၊ process ရပ်ခြင်းတို့ကြောင့်လည်း ရလဒ် ပျောက်နိုင်သည်။ Unicode/ရှည်လျားသော စာသားကို Android က အပိုင်းခွဲ၍ ပို့ပြီး အပိုင်းအလိုက် ကုန်ကျနိုင်သည်။
 
@@ -47,6 +57,14 @@ export ANDROID_HOME=/home/mr_robot/Android/Sdk
 ၃။ Source column S သည် phone 2 မဟုတ်ဘဲ operator label ဖြစ်သည်။ `Foreign` label သည် နိုင်ငံ သက်သေ မဟုတ်ပါ။ Country မသိလျှင် Unknown ဖြစ်နေမည်။ Source phone အားလုံးကို unconfirmed အဖြစ်သာ သိမ်းသည်။ Contact ကို Edit ဖွင့်၍ raw source phone ကို ကြည့်ပြီး သီးခြားအတည်ပြုပြီးမှ Phone Number 1/2 တွင် ကိုယ်တိုင် ဖြည့်ပါ။ Numeric cell များ၏ မူလ leading zero ကို ပြန်မသိနိုင်ပါ; မခန့်မှန်းပါနှင့်။
 
 ၄။ **Contacts** နှင့် **Send → Filter recipients** တွင် joined class, country, phone type, source operator ဖြင့် filter လုပ်နိုင်သည်။ Filter ပြောင်းသော်လည်း ယခင်ရွေးထားသော contact များ ရွေးထားဆဲဖြစ်သည်။ Send မလုပ်မီ confirmation တွင် စာရင်းကို စစ်ပါ။
+
+## Source phone နံပါတ်များကို Phone 1 သို့ ဖြည့်ခြင်း
+
+၁။ **Contacts** screen အောက်ပိုင်းရှိ **Use source phones for empty Phone 1** ကိုနှိပ်ပါ။
+၂။ Popup တွင် ပြထားသော သဘောတူချက်ကိုစစ်ပြီး **Update Phone 1** ကိုနှိပ်ပါ။
+၃။ Source phone ရှိသော်လည်း Phone 1 လွတ်နေသော student များကိုသာ valid phone အဖြစ်ဖြည့်သည်။
+၄။ Phone 1 တွင် ရှိပြီးသား နံပါတ်ကို မအစားထိုးပါ။ Invalid/format မပြည့်မီသော source phone ကိုလည်း မထည့်ပါ။
+၅။ Myanmar နံပါတ်များကို SMS ပို့နိုင်သောပုံစံသို့ normalize လုပ်သည်။ ဥပမာ `9784037669` သည် `09784037669` ဖြစ်လာပြီး `959793055106` သည် `+959793055106` ဖြစ်လာနိုင်သည်။ Myanmar မဟုတ်သော နံပါတ် format မျိုးနှင့် မူရင်းနံပါတ်ကို confirmation တွင် စမ်းသပ်စစ်ဆေးရမည်။
 
 ## SMTP email
 

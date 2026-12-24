@@ -258,6 +258,7 @@ class _HomeState extends State<Home> {
 
   Future<void> openStudentPicker() async {
     String? pickerClass = classFilter;
+    String? pickerOperator;
     String searchQuery = '';
     final searchController = TextEditingController();
 
@@ -267,6 +268,16 @@ class _HomeState extends State<Home> {
         builder: (pageContext) => StatefulBuilder(
           builder: (ctx, setPageState) {
             final classOptions = _availableClasses();
+            final operatorOptions =
+                <String>{'MPT', 'U9', 'ATOM', 'Mytel', 'Other'}
+                    .where(
+                      (operator) => contacts.any(
+                        (contact) => [contact.value, contact.phone2].any(
+                          (phone) => detectMobileOperator(phone) == operator,
+                        ),
+                      ),
+                    )
+                    .toList();
             final isAllClassTypes = pickerClass == _allClassTypes;
             final filtered = pickerClass == null
                 ? <Entry>[]
@@ -280,6 +291,12 @@ class _HomeState extends State<Home> {
                               phoneType: phoneFilter,
                               operatorLabel: operatorFilter,
                             ) &&
+                            (pickerOperator == null ||
+                                [e.value, e.phone2].any(
+                                  (phone) =>
+                                      detectMobileOperator(phone) ==
+                                      pickerOperator,
+                                )) &&
                             _matchesSearch(e, searchQuery),
                       )
                       .toList();
@@ -352,6 +369,31 @@ class _HomeState extends State<Home> {
                                     ? null
                                     : val,
                               );
+                              setPageState(() {});
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            decoration: const InputDecoration(
+                              labelText: 'Mobile Operator',
+                              border: OutlineInputBorder(),
+                            ),
+                            initialValue: pickerOperator,
+                            isExpanded: true,
+                            items: [
+                              const DropdownMenuItem<String>(
+                                value: null,
+                                child: Text('All Operators'),
+                              ),
+                              ...operatorOptions.map(
+                                (operator) => DropdownMenuItem<String>(
+                                  value: operator,
+                                  child: Text(operator),
+                                ),
+                              ),
+                            ],
+                            onChanged: (operator) {
+                              pickerOperator = operator;
                               setPageState(() {});
                             },
                           ),
@@ -684,7 +726,7 @@ class _HomeState extends State<Home> {
       final seen = <String>{};
       var addedForContact = false;
       for (final raw in [contact.value, contact.phone2]) {
-        final phone = raw.trim().replaceAll(RegExp(r'[ -]'), '');
+        final phone = normalizeSmsPhone(raw);
         if (phone.isEmpty || !validPhone(phone)) continue;
         if (seen.add(phone)) {
           targets.add((name: contact.name, phone: phone));
@@ -984,6 +1026,41 @@ class _HomeState extends State<Home> {
     operatorLabel: operatorFilter,
   );
 
+  Future<void> populatePhone1FromSourcePhones() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Use source phone numbers?'),
+        content: const Text(
+          'Valid source phone numbers will be copied into empty Phone 1 fields. Existing Phone 1 values will not be changed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Update Phone 1'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      final updated = await widget.store.populatePhone1FromSourcePhones();
+      await refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$updated students updated with Phone 1.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = 'Phone 1 update failed: $e');
+    }
+  }
+
   Widget filterSummary() {
     final count = contacts.where(visible).length;
     return Column(
@@ -1003,6 +1080,13 @@ class _HomeState extends State<Home> {
               child: const Text('Reset filters'),
             ),
           ],
+        ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          key: const Key('populate-phone1'),
+          onPressed: populatePhone1FromSourcePhones,
+          icon: const Icon(Icons.phone_android),
+          label: const Text('Use source phones for empty Phone 1'),
         ),
         if (contacts.isEmpty)
           const Text('No contacts yet. Add or import contacts.')

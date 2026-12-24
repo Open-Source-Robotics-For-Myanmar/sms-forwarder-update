@@ -1,5 +1,8 @@
 import 'dart:convert';
+
 import 'package:sqflite/sqflite.dart';
+
+import 'validation.dart';
 
 class Entry {
   const Entry(
@@ -27,33 +30,42 @@ class Entry {
   final int? id;
   final String name;
   final String value;
-  final String email, phone2, class1, date1, class2, date2, class3, date3, country, township;
+  final String email,
+      phone2,
+      class1,
+      date1,
+      class2,
+      date2,
+      class3,
+      date3,
+      country,
+      township;
   final List<String> classes;
   final String operatorLabel;
   final String sourcePhone;
   final String joinDate, address, sourceRaw;
 
   Entry withId(int id) => Entry(
-        id,
-        name,
-        value,
-        email: email,
-        phone2: phone2,
-        class1: class1,
-        date1: date1,
-        class2: class2,
-        date2: date2,
-        class3: class3,
-        date3: date3,
-        country: country,
-        township: township,
-        classes: classes,
-        operatorLabel: operatorLabel,
-        sourcePhone: sourcePhone,
-        joinDate: joinDate,
-        address: address,
-        sourceRaw: sourceRaw,
-      );
+    id,
+    name,
+    value,
+    email: email,
+    phone2: phone2,
+    class1: class1,
+    date1: date1,
+    class2: class2,
+    date2: date2,
+    class3: class3,
+    date3: date3,
+    country: country,
+    township: township,
+    classes: classes,
+    operatorLabel: operatorLabel,
+    sourcePhone: sourcePhone,
+    joinDate: joinDate,
+    address: address,
+    sourceRaw: sourceRaw,
+  );
 }
 
 class SentLogRecord {
@@ -78,6 +90,7 @@ abstract interface class Store {
   Future<List<Entry>> list(String table);
   Future<void> save(String table, Entry entry);
   Future<void> delete(String table, int id);
+  Future<int> populatePhone1FromSourcePhones();
   Future<void> logSentMessage({
     required String recipientName,
     required String address,
@@ -105,15 +118,20 @@ class SqlStore implements Store {
     'township',
   ];
 
-  static Future<SqlStore> open() async => openPath('${await getDatabasesPath()}/sms_forwarder.db');
+  static Future<SqlStore> open() async =>
+      openPath('${await getDatabasesPath()}/sms_forwarder.db');
 
   static Future<SqlStore> openPath(String path) async {
     final db = await openDatabase(
       path,
       version: 6,
       onCreate: (db, version) async {
-        await db.execute('CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, value TEXT NOT NULL)');
-        await db.execute('CREATE TABLE templates (id INTEGER PRIMARY KEY, name TEXT NOT NULL, value TEXT NOT NULL)');
+        await db.execute(
+          'CREATE TABLE contacts (id INTEGER PRIMARY KEY, name TEXT NOT NULL, value TEXT NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE templates (id INTEGER PRIMARY KEY, name TEXT NOT NULL, value TEXT NOT NULL)',
+        );
         await _addColumns(db);
         await _addAudit(db);
         await _addEmailQuota(db);
@@ -133,7 +151,9 @@ class SqlStore implements Store {
 
   static Future<void> _addColumns(Database db) async {
     for (final column in columns) {
-      await db.execute("ALTER TABLE contacts ADD COLUMN $column TEXT NOT NULL DEFAULT ''");
+      await db.execute(
+        "ALTER TABLE contacts ADD COLUMN $column TEXT NOT NULL DEFAULT ''",
+      );
     }
   }
 
@@ -144,20 +164,30 @@ class SqlStore implements Store {
   }
 
   static Future<void> _addEmailQuota(Database db) async {
-    await db.execute('CREATE TABLE email_attempts (mailbox TEXT NOT NULL, attempted_at INTEGER NOT NULL)');
-    await db.execute('CREATE INDEX email_attempts_idx ON email_attempts (mailbox, attempted_at)');
+    await db.execute(
+      'CREATE TABLE email_attempts (mailbox TEXT NOT NULL, attempted_at INTEGER NOT NULL)',
+    );
+    await db.execute(
+      'CREATE INDEX email_attempts_idx ON email_attempts (mailbox, attempted_at)',
+    );
   }
 
   static Future<void> _addDetails(Database db) async {
-    await db.execute("ALTER TABLE contacts ADD COLUMN join_date TEXT NOT NULL DEFAULT ''");
-    await db.execute("ALTER TABLE contacts ADD COLUMN address TEXT NOT NULL DEFAULT ''");
+    await db.execute(
+      "ALTER TABLE contacts ADD COLUMN join_date TEXT NOT NULL DEFAULT ''",
+    );
+    await db.execute(
+      "ALTER TABLE contacts ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+    );
   }
 
   static Future<void> _addSentLogs(Database db) async {
     await db.execute(
       'CREATE TABLE IF NOT EXISTS sent_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, recipient_name TEXT NOT NULL, address TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL, sent_at INTEGER NOT NULL)',
     );
-    await db.execute('CREATE INDEX IF NOT EXISTS sent_logs_idx ON sent_logs (sent_at DESC)');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS sent_logs_idx ON sent_logs (sent_at DESC)',
+    );
   }
 
   @override
@@ -276,18 +306,27 @@ class SqlStore implements Store {
   }
 
   void _check(String table) {
-    if (table != 'contacts' && table != 'templates') throw ArgumentError('Invalid table');
+    if (table != 'contacts' && table != 'templates') {
+      throw ArgumentError('Invalid table');
+    }
   }
 
   @override
   Future<List<Entry>> list(String table) async {
     _check(table);
-    final audits = table == 'contacts' ? await db.query('source_audit', where: 'contact_id IS NOT NULL') : <Map<String, Object?>>[];
+    final audits = table == 'contacts'
+        ? await db.query('source_audit', where: 'contact_id IS NOT NULL')
+        : <Map<String, Object?>>[];
     final byId = {for (final a in audits) a['contact_id'] as int: a};
     return (await db.query(table, orderBy: 'name COLLATE NOCASE')).map((r) {
       final audit = byId[r['id']];
-      final raw = audit == null ? <dynamic>[] : jsonDecode(audit['raw_json'] as String) as List;
-      final phone = raw.whereType<Map>().where((c) => c['column'] == 18).firstOrNull?['value'];
+      final raw = audit == null
+          ? <dynamic>[]
+          : jsonDecode(audit['raw_json'] as String) as List;
+      final phone = raw
+          .whereType<Map>()
+          .where((c) => c['column'] == 18)
+          .firstOrNull?['value'];
       return Entry(
         r['id'] as int,
         r['name'] as String,
@@ -302,7 +341,10 @@ class SqlStore implements Store {
         date3: r['date3'] as String? ?? '',
         country: r['country'] as String? ?? '',
         township: r['township'] as String? ?? '',
-        classes: audit == null ? const [] : (jsonDecode(audit['classes_json'] as String) as List).cast<String>(),
+        classes: audit == null
+            ? const []
+            : (jsonDecode(audit['classes_json'] as String) as List)
+                  .cast<String>(),
         operatorLabel: audit?['operator_label'] as String? ?? '',
         sourcePhone: phone?.toString() ?? '',
         joinDate: r['join_date'] as String? ?? '',
@@ -310,6 +352,54 @@ class SqlStore implements Store {
         sourceRaw: audit?['raw_json'] as String? ?? '',
       );
     }).toList();
+  }
+
+  @override
+  Future<int> populatePhone1FromSourcePhones() async {
+    final audits = await db.query(
+      'source_audit',
+      where: 'contact_id IS NOT NULL',
+    );
+    var updated = 0;
+    await db.transaction((txn) async {
+      for (final audit in audits) {
+        final contactId = audit['contact_id'];
+        if (contactId is! int) continue;
+        final contactRows = await txn.query(
+          'contacts',
+          columns: ['value'],
+          where: 'id = ?',
+          whereArgs: [contactId],
+          limit: 1,
+        );
+        if (contactRows.isEmpty ||
+            (contactRows.first['value'] as String? ?? '').trim().isNotEmpty) {
+          continue;
+        }
+
+        final raw = jsonDecode(audit['raw_json'] as String);
+        if (raw is! List) continue;
+        final source = raw
+            .whereType<Map>()
+            .where((cell) => cell['column'] == 18)
+            .firstOrNull?['value']
+            ?.toString()
+            .trim();
+        final phone1 = source == null ? '' : normalizeSmsPhone(source);
+        if (phone1.isEmpty || !validPhone(phone1)) {
+          continue;
+        }
+
+        await txn.update(
+          'contacts',
+          {'value': phone1},
+          where: 'id = ?',
+          whereArgs: [contactId],
+        );
+        updated++;
+      }
+    });
+    return updated;
   }
 
   @override
@@ -340,7 +430,9 @@ class SqlStore implements Store {
           'sheet': 'contact_$newId',
           'source_row': newId,
           'contact_id': newId,
-          'raw_json': jsonEncode(entry.sourceRaw.isEmpty ? [] : jsonDecode(entry.sourceRaw)),
+          'raw_json': jsonEncode(
+            entry.sourceRaw.isEmpty ? [] : jsonDecode(entry.sourceRaw),
+          ),
           'classes_json': jsonEncode(entry.classes),
           'operator_label': entry.operatorLabel,
         });
@@ -349,7 +441,12 @@ class SqlStore implements Store {
       await db.transaction((txn) async {
         await txn.update(table, values, where: 'id = ?', whereArgs: [entry.id]);
         if (table == 'contacts') {
-          final existing = await txn.query('source_audit', where: 'contact_id = ?', whereArgs: [entry.id], limit: 1);
+          final existing = await txn.query(
+            'source_audit',
+            where: 'contact_id = ?',
+            whereArgs: [entry.id],
+            limit: 1,
+          );
           if (existing.isNotEmpty) {
             await txn.update(
               'source_audit',
@@ -372,7 +469,12 @@ class SqlStore implements Store {
     _check(table);
     await db.transaction((txn) async {
       if (table == 'contacts') {
-        await txn.update('source_audit', {'contact_id': null}, where: 'contact_id = ?', whereArgs: [id]);
+        await txn.update(
+          'source_audit',
+          {'contact_id': null},
+          where: 'contact_id = ?',
+          whereArgs: [id],
+        );
       }
       await txn.delete(table, where: 'id = ?', whereArgs: [id]);
     });
