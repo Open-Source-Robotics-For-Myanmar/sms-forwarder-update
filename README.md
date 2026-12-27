@@ -21,6 +21,33 @@ export ANDROID_HOME=/home/mr_robot/Android/Sdk
 /home/mr_robot/Android/Sdk/platform-tools/adb install -r /home/mr_robot/Desktop/Git/sms_forwarder/mobile_app/build/app/outputs/flutter-apk/app-debug.apk
 ```
 
+## Release APK တည်ဆောက်ခြင်း
+
+Release APK ကို debug APK မှ ခွဲခြားပြီးရရှိနိုင်သည်။ Release build တွင် Flutter debug banner ပျောက်မည်၊ အပင်မခံသော debug signing မသုံးဘဲ private upload keystore ဖြင့် sign လုပ်မည်။
+
+```bash
+cd /home/phyo/Desktop/Git/sms_forwarder/mobile_app
+flutter clean
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+Release APK နေရာ:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+ဖုန်းထဲ ထည့်သွင်းရန်:
+
+```bash
+/home/phyo/Android/Sdk/platform-tools/adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Release signing information သည် `android/key.properties` တွင်၊ keystore သည် `android/app/upload-keystore.jks` တွင်ရှိသည်။ ဤဖိုင်နှစ်ခုကို Git၊ README၊ screenshot သို့မဟုတ် chat တွင် မတင်ပါနှင့်။ Keystore/password ပျောက်ဆုံးလျှင် ထို signing key ဖြင့် update APK ထုတ်မရတော့နိုင်သည်; keystore နှင့် password ကို လုံခြုံစွာ backup လုပ်ပါ။
+
 ## အသုံးပြုခြင်း
 
 ၁။ SMS ပို့နိုင်သော SIM၊ လိုင်းနှင့် လက်ကျန်ငွေ ရှိရမည်။ Dual-SIM ဖြစ်ပါက confirmation dialog ရှိ **Send using** dropdown မှ SIM 1/SIM 2 သို့မဟုတ် default SMS SIM ကို ရွေးနိုင်သည်။ SIM မတွေ့လျှင် default ကိုသုံးမည်။
