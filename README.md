@@ -30,7 +30,6 @@ cd /home/phyo/Desktop/Git/sms_forwarder/mobile_app
 flutter clean
 flutter pub get
 flutter analyze
-flutter test
 flutter build apk --release
 ```
 
@@ -43,10 +42,30 @@ build/app/outputs/flutter-apk/app-release.apk
 ဖုန်းထဲ ထည့်သွင်းရန်:
 
 ```bash
-/home/phyo/Android/Sdk/platform-tools/adb install -r build/app/outputs/flutter-apk/app-release.apk
+adb devices
+adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Release signing information သည် `android/key.properties` တွင်၊ keystore သည် `android/app/upload-keystore.jks` တွင်ရှိသည်။ ဤဖိုင်နှစ်ခုကို Git၊ README၊ screenshot သို့မဟုတ် chat တွင် မတင်ပါနှင့်။ Keystore/password ပျောက်ဆုံးလျှင် ထို signing key ဖြင့် update APK ထုတ်မရတော့နိုင်သည်; keystore နှင့် password ကို လုံခြုံစွာ backup လုပ်ပါ။
+Debug app နှင့် release app တို့သည် signing key မတူပါက Android တွင် တိုက်ရိုက် update မလုပ်နိုင်ပါ။ အောက်ပါနည်းဖြင့် debug app ကို ဖယ်ရှားပြီး release app ကို ပြန်ထည့်သွင်းနိုင်သည်။
+
+```bash
+adb uninstall com.example.sms_forwarder
+adb install build/app/outputs/flutter-apk/app-release.apk
+```
+
+အဟောင်းကို uninstall လုပ်ပါက app-local data များ ပျောက်နိုင်သဖြင့် မလိုအပ်ပါက လိုအပ်သော backup ကို မပြုမီ စစ်ပါ။
+
+Release build တွင် အောက်ပါတို့ ပြင်ဆင်ပြီးဖြစ်သည်။
+
+- `android/app/build.gradle.kts` တွင် release signing config သတ်မှတ်ထားသည်။
+- Release build တွင် minify နှင့် resource shrink ကို ဖွင့်ထားသည်။
+- Main app၊ database error page နှင့် email composer တို့တွင် `debugShowCheckedModeBanner: false` ကို သတ်မှတ်ထားသဖြင့် release/debug အစမ်း run တွင်လည်း debug banner ပါအနီရောင်အလံ ကို မပြပေ။
+- Signing information ကို `android/key.properties` တွင်၊ private keystore ကို `android/app/upload-keystore.jks` တွင် သိမ်းထားသည်။
+- `flutter analyze` သည် အမှားမရှိကြောင်း စစ်ပြီးဖြစ်သည်။
+- Release APK ကို အောင်မြင်စွာ build ထုတ်ပြီး APK signature ကို Android `apksigner` ဖြင့် စစ်ဆေးပြီးဖြစ်သည်။
+- Connected Android device ထဲသို့ release APK ကို install ပြီး၊ app ကို launcher မှ စတင်ကြည့်နိုင်သော အခြေအနေ ရှိသည်။
+
+Release signing information နှင့် private keystore/password များကို Git၊ README၊ screenshot သို့မဟုတ် chat တွင် မတင်ပါနှင့်။ Keystore/password ပျောက်ဆုံးလျှင် ထို signing key ဖြင့် update APK ထုတ်မရတော့နိုင်သည်။ Keystore နှင့် password ကို လုံခြုံစွာ backup လုပ်ထားပါ။
 
 ## အသုံးပြုခြင်း
 

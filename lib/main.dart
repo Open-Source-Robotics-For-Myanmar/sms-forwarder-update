@@ -19,6 +19,7 @@ Future<void> main() async {
   } catch (e) {
     runApp(
       MaterialApp(
+        debugShowCheckedModeBanner: false,
         home: Scaffold(
           body: Center(child: Text('Unable to open local database: $e')),
         ),
@@ -35,6 +36,7 @@ class SmsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'SMS Forwarder',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
       home: Home(store: store),
     );
@@ -647,6 +649,7 @@ class _HomeState extends State<Home> {
       context,
       MaterialPageRoute(
         builder: (_) => MaterialApp(
+          debugShowCheckedModeBanner: false,
           theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
           home: EmailComposer(
             contacts: targets,
