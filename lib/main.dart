@@ -71,6 +71,8 @@ class _HomeState extends State<Home> {
   int? selectedTemplate;
   String? classFilter, countryFilter, phoneFilter, operatorFilter;
   final selectedContacts = <int>{};
+  final selectedOperatorsByContact = <int, Set<String>>{};
+  static const String _allOperators = '__all_operators__';
   final results = <String>[];
   final emailHistory = <Map<String, String>>[];
   String emailDeliveryMode =
@@ -114,6 +116,9 @@ class _HomeState extends State<Home> {
         setState(() {
           contacts = c;
           selectedContacts.removeWhere((id) => !c.any((e) => e.id == id));
+          selectedOperatorsByContact.removeWhere(
+            (id, _) => !c.any((e) => e.id == id),
+          );
           if (selectedTemplate == null && templates.isNotEmpty) {
             selectedTemplate = templates.first.id;
           } else if (!templates.any((e) => e.id == selectedTemplate)) {
@@ -269,6 +274,15 @@ class _HomeState extends State<Home> {
       MaterialPageRoute(
         builder: (pageContext) => StatefulBuilder(
           builder: (ctx, setPageState) {
+            void selectContact(Entry contact) {
+              final id = contact.id;
+              if (id == null) return;
+              selectedContacts.add(id);
+              selectedOperatorsByContact
+                  .putIfAbsent(id, () => <String>{})
+                  .add(pickerOperator ?? _allOperators);
+            }
+
             final classOptions = _availableClasses();
             final operatorOptions =
                 <String>{'MPT', 'U9', 'ATOM', 'Mytel', 'Other'}
@@ -314,7 +328,10 @@ class _HomeState extends State<Home> {
                 actions: [
                   TextButton(
                     onPressed: () {
-                      setState(() => selectedContacts.clear());
+                      setState(() {
+                        selectedContacts.clear();
+                        selectedOperatorsByContact.clear();
+                      });
                       setPageState(() {});
                     },
                     child: const Text('Clear'),
@@ -434,9 +451,7 @@ class _HomeState extends State<Home> {
                                   onPressed: () {
                                     setState(() {
                                       for (final s in filtered) {
-                                        if (s.id != null) {
-                                          selectedContacts.add(s.id!);
-                                        }
+                                        selectContact(s);
                                       }
                                     });
                                     setPageState(() {});
@@ -485,15 +500,18 @@ class _HomeState extends State<Home> {
                             contact.name,
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          subtitle: Text(contactDetails(contact)),
+                          subtitle: Text(
+                            contactDetails(contact, operator: pickerOperator),
+                          ),
                           value: selectedContacts.contains(contact.id),
                           onChanged: (v) {
                             if (contact.id == null) return;
                             setState(() {
                               if (v == true) {
-                                selectedContacts.add(contact.id!);
+                                selectContact(contact);
                               } else {
                                 selectedContacts.remove(contact.id);
+                                selectedOperatorsByContact.remove(contact.id);
                               }
                             });
                             setPageState(() {});
@@ -728,7 +746,13 @@ class _HomeState extends State<Home> {
     for (final contact in recipients) {
       final seen = <String>{};
       var addedForContact = false;
+      final selectedOperators = selectedOperatorsByContact[contact.id];
       for (final raw in [contact.value, contact.phone2]) {
+        if (selectedOperators != null &&
+            !selectedOperators.contains(_allOperators) &&
+            !selectedOperators.contains(detectMobileOperator(raw))) {
+          continue;
+        }
         final phone = normalizeSmsPhone(raw);
         if (phone.isEmpty || !validPhone(phone)) continue;
         if (seen.add(phone)) {
@@ -1099,7 +1123,10 @@ class _HomeState extends State<Home> {
     );
   }
 
-  String contactDetails(Entry contact) {
+  String contactDetails(Entry contact, {String? operator}) {
+    bool matchesOperator(String phone) =>
+        operator == null || detectMobileOperator(phone) == operator;
+
     final classes = [
       contact.class1,
       contact.class2,
@@ -1107,9 +1134,14 @@ class _HomeState extends State<Home> {
       ...contact.classes,
     ].map((s) => s.trim()).where((s) => s.isNotEmpty).toSet();
     return [
-      if (contact.value.trim().isNotEmpty) 'Phone 1: ${contact.value}',
-      if (contact.phone2.trim().isNotEmpty) 'Phone 2: ${contact.phone2}',
-      if (contact.sourcePhone.trim().isNotEmpty)
+      if (contact.value.trim().isNotEmpty &&
+          matchesOperator(contact.value.trim()))
+        'Phone 1: ${contact.value}',
+      if (contact.phone2.trim().isNotEmpty &&
+          matchesOperator(contact.phone2.trim()))
+        'Phone 2: ${contact.phone2}',
+      if (contact.sourcePhone.trim().isNotEmpty &&
+          matchesOperator(contact.sourcePhone.trim()))
         'Source phone (unconfirmed): ${contact.sourcePhone}',
       if (contact.email.trim().isNotEmpty) 'Email: ${contact.email}',
       if (contact.class1.trim().isNotEmpty || contact.date1.trim().isNotEmpty)
@@ -1236,6 +1268,7 @@ class _HomeState extends State<Home> {
                               : () => setState(() {
                                   if (s.id != null) {
                                     selectedContacts.remove(s.id);
+                                    selectedOperatorsByContact.remove(s.id);
                                   }
                                 }),
                         ),

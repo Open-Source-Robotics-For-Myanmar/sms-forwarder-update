@@ -116,6 +116,29 @@ void main() {
       isFalse,
     );
   });
+  test('country filters use phone formats before explicit country', () {
+    expect(
+      matchesStudent(
+        const Entry(1, 'Synthetic', '09212345678', country: 'Foreign'),
+        country: 'Myanmar',
+      ),
+      isTrue,
+    );
+    expect(
+      matchesStudent(
+        const Entry(2, 'Synthetic', '+65 91830756', country: 'Myanmar'),
+        country: 'Foreign',
+      ),
+      isTrue,
+    );
+    expect(
+      matchesStudent(
+        const Entry(3, 'Synthetic', '+1 202-555-0100'),
+        country: 'Foreign',
+      ),
+      isTrue,
+    );
+  });
   test(
     'source classes and source operator filter without inferring country',
     () {

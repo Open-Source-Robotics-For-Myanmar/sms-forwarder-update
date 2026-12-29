@@ -128,6 +128,66 @@ void main() {
   );
 
   testWidgets(
+    'Other operator sends only the foreign number for a mixed contact',
+    (tester) async {
+      final store = StudentMemoryStore();
+      await store.save(
+        'contacts',
+        const Entry(
+          null,
+          'Mixed contact',
+          '09123456789',
+          phone2: '+65 91830756',
+        ),
+      );
+      await store.save('templates', const Entry(null, 'Greeting', 'Hello'));
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('sms_forwarder/sms');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method == 'subscriptions') return [];
+            calls.add(call);
+            return {'detail': 'Sent to carrier'};
+          });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      await tester.pumpWidget(SmsApp(store: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open Student List & Select'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All Class Types').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Other').last);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Phone 1: 09123456789'), findsNothing);
+      expect(find.textContaining('Phone 2: +65 91830756'), findsOneWidget);
+      await tester.tap(find.byType(CheckboxListTile).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Done'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send').first);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('09123456789'), findsNothing);
+      expect(find.textContaining('+6591830756'), findsOneWidget);
+      await tester.tap(find.text('Send now'));
+      await tester.pumpAndSettle();
+      expect(calls.map((call) => (call.arguments as Map)['phone']).toList(), [
+        '+6591830756',
+      ]);
+    },
+  );
+
+  testWidgets(
     'student editor reopens all saved fields and permits selecting joined dates',
     (tester) async {
       final store = StudentMemoryStore();

@@ -37,29 +37,28 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            val storeFilePath = keystoreProperties.getProperty("storeFile")
-            val storePasswordValue = keystoreProperties.getProperty("storePassword")
-            val keyAliasValue = keystoreProperties.getProperty("keyAlias")
-            val keyPasswordValue = keystoreProperties.getProperty("keyPassword")
-            if (
-                storeFilePath.isNullOrBlank() ||
-                storePasswordValue.isNullOrBlank() ||
-                keyAliasValue.isNullOrBlank() ||
-                keyPasswordValue.isNullOrBlank()
-            ) {
-                throw GradleException("Missing android/key.properties release signing configuration")
+        val storeFilePath = keystoreProperties.getProperty("storeFile")
+        val storePasswordValue = keystoreProperties.getProperty("storePassword")
+        val keyAliasValue = keystoreProperties.getProperty("keyAlias")
+        val keyPasswordValue = keystoreProperties.getProperty("keyPassword")
+        if (
+            !storeFilePath.isNullOrBlank() &&
+            !storePasswordValue.isNullOrBlank() &&
+            !keyAliasValue.isNullOrBlank() &&
+            !keyPasswordValue.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
             }
-            storeFile = rootProject.file(storeFilePath)
-            storePassword = storePasswordValue
-            keyAlias = keyAliasValue
-            keyPassword = keyPasswordValue
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
         }

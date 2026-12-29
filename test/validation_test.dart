@@ -29,4 +29,27 @@ void main() {
     expect(detectMobileOperator('09501234567'), 'MPT');
     expect(detectMobileOperator('09801234567'), 'MPT');
   });
+  test('Other is reserved for explicitly international phone numbers', () {
+    expect(detectMobileOperator('+65 91830756'), 'Other');
+    expect(detectMobileOperator('0091 9876543210'), 'Other');
+    expect(detectMobileOperator('+959712345678'), 'ATOM');
+    expect(detectMobileOperator('0095 9712345678'), 'ATOM');
+    expect(detectMobileOperator('09123456789'), '');
+    expect(detectMobileOperator('123456789'), '');
+  });
+  test('separates Myanmar phone formats from foreign phone formats', () {
+    expect(detectPhoneCountry('09212345678'), 'Myanmar');
+    expect(detectPhoneCountry('09312345678'), 'Myanmar');
+    expect(detectPhoneCountry('09412345678'), 'Myanmar');
+    expect(detectPhoneCountry('09512345678'), 'Myanmar');
+    expect(detectPhoneCountry('09812345678'), 'Myanmar');
+    expect(detectPhoneCountry('+959712345678'), 'Myanmar');
+    expect(detectPhoneCountry('959712345678'), 'Myanmar');
+    expect(detectPhoneCountry('+65 91830756'), 'Foreign');
+    expect(detectPhoneCountry('+1 202-555-0100'), 'Foreign');
+    expect(detectPhoneCountry('959'), '');
+    expect(detectPhoneCountry('abc+65 91830756'), '');
+    expect(detectPhoneCountry('6591830756'), '');
+    expect(detectPhoneCountry(''), '');
+  });
 }
